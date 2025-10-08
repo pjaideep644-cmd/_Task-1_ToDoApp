@@ -1,0 +1,108 @@
+import tkinter as tk
+from tkinter import messagebox, simpledialog, ttk
+import json
+import os
+
+TASKS_FILE = "tasks.json"
+
+# Load tasks from file
+def load_tasks():
+    if os.path.exists(TASKS_FILE):
+        with open(TASKS_FILE, "r") as file:
+            return json.load(file)
+    return []
+
+# Save tasks to file
+def save_tasks(tasks):
+    with open(TASKS_FILE, "w") as file:
+        json.dump(tasks, file, indent=4)
+
+# Add a new task
+def add_task():
+    title = simpledialog.askstring("Task Title", "Enter task title:")
+    if not title:
+        return
+    description = simpledialog.askstring("Task Description", "Enter task description:")
+    due_date = simpledialog.askstring("Due Date", "Enter due date (YYYY-MM-DD):")
+    priority = simpledialog.askstring("Priority", "Enter priority (High/Medium/Low):")
+    task = {
+        "title": title,
+        "description": description,
+        "due_date": due_date,
+        "priority": priority,
+        "status": "Pending"
+    }
+    tasks.append(task)
+    save_tasks(tasks)
+    refresh_tasks()
+    messagebox.showinfo("Success", "Task added successfully!")
+
+# Update selected task
+def update_task():
+    selected_item = tree.selection()
+    if not selected_item:
+        messagebox.showwarning("Warning", "Select a task to update!")
+        return
+    idx = int(tree.item(selected_item, "values")[0]) - 1
+    task = tasks[idx]
+    choice = messagebox.askquestion("Update Task", "Mark as completed? (Yes = Completed, No = Edit details)")
+    if choice == "yes":
+        task["status"] = "Completed"
+    else:
+        task["title"] = simpledialog.askstring("Task Title", "Enter new title:", initialvalue=task["title"])
+        task["description"] = simpledialog.askstring("Task Description", "Enter new description:", initialvalue=task["description"])
+        task["due_date"] = simpledialog.askstring("Due Date", "Enter new due date (YYYY-MM-DD):", initialvalue=task["due_date"])
+        task["priority"] = simpledialog.askstring("Priority", "Enter new priority (High/Medium/Low):", initialvalue=task["priority"])
+    save_tasks(tasks)
+    refresh_tasks()
+    messagebox.showinfo("Success", "Task updated successfully!")
+
+# Delete selected task
+def delete_task():
+    selected_item = tree.selection()
+    if not selected_item:
+        messagebox.showwarning("Warning", "Select a task to delete!")
+        return
+    idx = int(tree.item(selected_item, "values")[0]) - 1
+    tasks.pop(idx)
+    save_tasks(tasks)
+    refresh_tasks()
+    messagebox.showinfo("Success", "Task deleted successfully!")
+
+# Refresh task list
+def refresh_tasks():
+    for item in tree.get_children():
+        tree.delete(item)
+    for idx, task in enumerate(tasks, 1):
+        tree.insert("", "end", values=(idx, task["title"], task["description"], task["due_date"], task["priority"], task["status"]))
+
+# Main GUI
+root = tk.Tk()
+root.title("To-Do List Application")
+root.geometry("800x400")
+
+tasks = load_tasks()
+
+# Buttons
+frame = tk.Frame(root)
+frame.pack(pady=10)
+
+btn_add = tk.Button(frame, text="Add Task", width=15, command=add_task)
+btn_add.pack(side=tk.LEFT, padx=5)
+
+btn_update = tk.Button(frame, text="Update Task", width=15, command=update_task)
+btn_update.pack(side=tk.LEFT, padx=5)
+
+btn_delete = tk.Button(frame, text="Delete Task", width=15, command=delete_task)
+btn_delete.pack(side=tk.LEFT, padx=5)
+
+# Task List
+columns = ("#","Title","Description","Due Date","Priority","Status")
+tree = ttk.Treeview(root, columns=columns, show="headings", height=15)
+for col in columns:
+    tree.heading(col, text=col)
+    tree.column(col, width=120)
+tree.pack(pady=10)
+
+refresh_tasks()
+root.mainloop()
